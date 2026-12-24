@@ -9,15 +9,12 @@ jobs:
   probe:
     runs-on: ubuntu-latest
     timeout-minutes: 12
+    container:
+      image: mcr.microsoft.com/playwright:v1.44.0-jammy
+      options: --user 1001
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-      - name: install
-        run: |
-          npm init -y >/dev/null 2>&1
-          npm i playwright@1.44.0 --no-audit --no-fund
-          npx playwright install --with-deps chromium
+      - name: dep
+        run: npm i playwright@1.44.0 --no-audit --no-fund
       - name: run
         run: node probe.js
