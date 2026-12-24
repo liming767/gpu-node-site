@@ -2,39 +2,53 @@ const { chromium } = require('playwright');
 
 (async () => {
   const b = await chromium.launch();
-  const ctx = await b.newContext({ ignoreHTTPSErrors: false });
-  const p = await ctx.newPage();
+  const p = await b.newPage();
   const logs = [];
-  p.on('console', m => logs.push('C:' + m.text().slice(0, 200)));
-  p.on('pageerror', e => logs.push('E:' + String(e).slice(0, 200)));
-  p.on('requestfailed', r => logs.push('F:' + r.url().slice(0, 80) + ' ' + (r.failure() || {}).errorText));
+  p.on('console', m => logs.push('C:' + m.text().slice(0, 160)));
+  p.on('pageerror', e => logs.push('E:' + String(e).slice(0, 160)));
+  p.on('requestfailed', r => logs.push('F:' + r.url().slice(0, 70) + ' ' + (r.failure() || {}).errorText));
 
   let st = 'n/a';
   try {
     const resp = await p.goto('https://xzx06601.j3.ink/', { waitUntil: 'load', timeout: 60000 });
     st = resp ? resp.status() : 'null';
     const h = resp ? resp.headers() : {};
-    console.log('ROOT status=' + st + ' server=' + h['server'] + ' ct=' + h['content-type']);
+    console.log('ROOT status=' + st + ' server=' + h['server']);
   } catch (e) {
-    console.log('ROOT FAIL ' + String(e).slice(0, 200));
+    console.log('ROOT FAIL ' + String(e).slice(0, 160));
   }
-  await p.waitForTimeout(5000);
-  console.log('URL=' + p.url());
-  console.log('TITLE=' + await p.title());
-  console.log('BODYLEN=' + ((await p.textContent('body')) || '').length);
-  console.log('TEXT=' + ((await p.textContent('body')) || '').replace(/\s+/g, ' ').slice(0, 400));
-  console.log('SWCTRL=' + await p.evaluate(() => !!(navigator.serviceWorker && navigator.serviceWorker.controller)));
+  await p.waitForTimeout(4000);
 
-  for (const path of ['workspace/', '.env', 'icons/blank.gif', 'nvidia-smi']) {
+  const pf = await p.evaluate(async () => {
     try {
-      const r = await p.goto('https://xzx06601.j3.ink/' + path, { waitUntil: 'load', timeout: 45000 });
-      const hh = r ? r.headers() : {};
-      const body = ((await p.textContent('body')) || '').replace(/\s+/g, ' ');
-      console.log('SUB /' + path + ' status=' + (r ? r.status() : 'null') + ' server=' + hh['server'] + ' len=' + body.length + ' head=' + body.slice(0, 120));
+      const r = await fetch('https://liming.pythonanywhere.com/', { mode: 'cors', credentials: 'omit' });
+      const t = await r.text();
+      return 'ok ' + r.status + ' acao=' + r.headers.get('access-control-allow-origin') + ' len=' + t.length;
     } catch (e) {
-      console.log('SUB /' + path + ' FAIL ' + String(e).slice(0, 160));
+      return 'err ' + e.message;
     }
+  });
+  console.log('PAGEFETCH=' + pf);
+
+  const swf = await p.evaluate(async () => {
+    const url = 'https://liming.pythonanywhere.com/robots.txt';
+    try {
+      const r = await fetch(url, { mode: 'cors', credentials: 'omit' });
+      return 'swctx ok ' + r.status + ' len=' + (await r.text()).length;
+    } catch (e) {
+      return 'swctx err ' + e.message + ' name=' + e.name;
+    }
+  });
+  console.log('PAGEFETCH2=' + swf);
+
+  try {
+    const r2 = await p.goto('https://xzx06601.j3.ink/robots.txt', { waitUntil: 'load', timeout: 45000 });
+    console.log('ROBOTS status=' + (r2 ? r2.status() : 'null') + ' body=' + ((await p.textContent('body')) || '').slice(0, 200).replace(/\s+/g, ' '));
+  } catch (e) {
+    console.log('ROBOTS FAIL ' + String(e).slice(0, 160));
   }
-  console.log('LOGS=' + logs.slice(0, 20).join(' || '));
+
+  console.log('URL=' + p.url());
+  console.log('LOGS=' + logs.slice(0, 15).join(' || '));
   await b.close();
 })();
