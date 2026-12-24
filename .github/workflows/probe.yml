@@ -5,6 +5,8 @@ on:
     paths:
       - '.github/workflows/probe.yml'
       - 'probe.js'
+permissions:
+  contents: write
 jobs:
   probe:
     runs-on: ubuntu-latest
@@ -17,4 +19,12 @@ jobs:
       - name: dep
         run: npm i playwright@1.44.0 --no-audit --no-fund
       - name: run
-        run: node probe.js
+        run: node probe.js > result.txt 2>&1 || true
+      - name: publish
+        run: |
+          cat result.txt
+          git config user.email bot@local
+          git config user.name bot
+          git add -f result.txt
+          git commit -m "probe result" || true
+          git push || true
