@@ -34,12 +34,13 @@ async function proxy(req, u) {
       method: req.method,
       headers: headers,
       body: body,
+      mode: 'cors',
       redirect: 'follow',
       credentials: 'omit',
       cache: 'no-store'
     });
   } catch (err) {
-    return new Response('SWDEBUG ' + String(err && err.message || err) + ' | ' + target,
+    return new Response('SWDEBUG ' + String(err && err.message || err) + ' | m=' + req.mode + ' d=' + req.destination + ' | ' + target,
       { status: 503, statusText: 'Service Unavailable', headers: { 'content-type': 'text/plain' } });
   }
   const h = new Headers();
