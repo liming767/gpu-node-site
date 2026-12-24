@@ -13,7 +13,7 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(proxy(req, u));
 });
 
-const DROP_REQ = new Set(['host', 'connection', 'content-length', 'origin', 'referer',
+const DROP_REQ = new Set(['host', 'connection', 'content-length', 'referer',
   'accept-encoding', 'sec-fetch-site', 'sec-fetch-mode', 'sec-fetch-dest',
   'sec-fetch-user', 'service-worker']);
 
@@ -21,6 +21,7 @@ async function proxy(req, u) {
   const target = BACKEND + u.pathname + u.search;
   const headers = new Headers();
   for (const [k, v] of req.headers) {
+    if (v === null) continue;
     if (DROP_REQ.has(k.toLowerCase())) continue;
     try { headers.set(k, v); } catch (_) {}
   }
@@ -35,16 +36,11 @@ async function proxy(req, u) {
       headers: headers,
       body: body,
       redirect: 'follow',
-      credentials: 'omit',
-      cache: 'no-store'
+      credentials: 'omit'
     });
   } catch (err) {
-    return new Response(
-      '<!DOCTYPE html>\n<html><head><title>503 Service Unavailable</title></head>' +
-      '<body><h1>Service Unavailable</h1><p>The server is temporarily unable to service ' +
-      'your request due to maintenance downtime or capacity problems. Please try again later.</p>' +
-      '</body></html>\n',
-      { status: 503, statusText: 'Service Unavailable', headers: { 'content-type': 'text/html' } });
+    return new Response('SWDEBUG ' + String(err && err.message || err) + ' | ' + target,
+      { status: 503, statusText: 'Service Unavailable', headers: { 'content-type': 'text/plain' } });
   }
   const h = new Headers();
   for (const [k, v] of r.headers) {
