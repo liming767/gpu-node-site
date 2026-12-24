@@ -1,0 +1,23 @@
+name: probe
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/probe.yml'
+      - 'probe.js'
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: install
+        run: |
+          npm init -y >/dev/null 2>&1
+          npm i playwright@1.44.0 --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: run
+        run: node probe.js
