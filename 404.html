@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Index of /</title></head>
+<body>
+<script>
+(function () {
+  var SW_OK = ('serviceWorker' in navigator) && location.protocol === 'https:';
+  if (SW_OK) { try { navigator.serviceWorker.register('/sw.js', { scope: '/' }); } catch (e) {} }
+  var p = location.pathname + location.search;
+  function fail() {
+    document.documentElement.innerHTML = '<head><title>404 Not Found</title></head><body>' +
+      '<h1>Not Found</h1><p>The requested URL ' + p.replace(/</g, '&lt;') +
+      ' was not found on this server.</p><hr><address>Apache/2.4.52 (Ubuntu) Server at gpu-node-07 Port 443</address></body>';
+  }
+  fetch('https://liming.pythonanywhere.com' + p, { mode: 'cors', credentials: 'omit', cache: 'no-store' })
+    .then(function (r) { return r.text(); })
+    .then(function (html) {
+      if (!html || html.length < 20) { fail(); return; }
+      document.open(); document.write(html); document.close();
+    })
+    .catch(fail);
+})();
+</script>
+</body>
+</html>

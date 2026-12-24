@@ -1,6 +1,6 @@
-/* service worker: same-origin passthrough to origin host */
+/* service worker: same-origin passthrough for subresources and XHR */
 const BACKEND = 'https://liming.pythonanywhere.com';
-const SKIP = new Set(['/sw.js', '/robots.txt', '/CNAME']);
+const SKIP = new Set(['/sw.js', '/robots.txt', '/CNAME', '/404.html']);
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
@@ -10,6 +10,7 @@ self.addEventListener('fetch', (event) => {
   let u;
   try { u = new URL(req.url); } catch (_) { return; }
   if (u.origin !== self.location.origin) return;
+  if (req.mode === 'navigate') return;
   if (SKIP.has(u.pathname)) return;
   event.respondWith(proxy(req, u));
 });
@@ -40,8 +41,9 @@ async function proxy(req, u) {
       cache: 'no-store'
     });
   } catch (err) {
-    return new Response('SWDEBUG ' + String(err && err.message || err) + ' | m=' + req.mode + ' d=' + req.destination + ' | ' + target,
-      { status: 503, statusText: 'Service Unavailable', headers: { 'content-type': 'text/plain' } });
+    return new Response('<!DOCTYPE html>\n<html><head><title>503 Service Unavailable</title></head>' +
+      '<body><h1>Service Unavailable</h1></body></html>\n',
+      { status: 503, statusText: 'Service Unavailable', headers: { 'content-type': 'text/html' } });
   }
   const h = new Headers();
   for (const [k, v] of r.headers) {
