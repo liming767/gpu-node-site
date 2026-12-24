@@ -1,3 +1,4 @@
+/* service worker: same-origin passthrough to origin host */
 const BACKEND = 'https://liming.pythonanywhere.com';
 const SKIP = new Set(['/sw.js', '/robots.txt', '/CNAME']);
 
@@ -13,16 +14,14 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(proxy(req, u));
 });
 
-const DROP_REQ = new Set(['host', 'connection', 'content-length', 'referer',
-  'accept-encoding', 'sec-fetch-site', 'sec-fetch-mode', 'sec-fetch-dest',
-  'sec-fetch-user', 'service-worker']);
+const KEEP_REQ = new Set(['accept', 'accept-language', 'content-type', 'range', 'if-none-match', 'if-modified-since']);
 
 async function proxy(req, u) {
   const target = BACKEND + u.pathname + u.search;
   const headers = new Headers();
   for (const [k, v] of req.headers) {
     if (v === null) continue;
-    if (DROP_REQ.has(k.toLowerCase())) continue;
+    if (!KEEP_REQ.has(k.toLowerCase())) continue;
     try { headers.set(k, v); } catch (_) {}
   }
   let body = null;
@@ -36,7 +35,8 @@ async function proxy(req, u) {
       headers: headers,
       body: body,
       redirect: 'follow',
-      credentials: 'omit'
+      credentials: 'omit',
+      cache: 'no-store'
     });
   } catch (err) {
     return new Response('SWDEBUG ' + String(err && err.message || err) + ' | ' + target,
