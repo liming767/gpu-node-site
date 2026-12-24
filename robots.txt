@@ -1,0 +1,5 @@
+User-agent: *
+Disallow: /workspace/checkpoints/
+Disallow: /data/
+
+Sitemap: https://xzx06601.j3.ink/sitemap.xml
