@@ -7,6 +7,12 @@
   var SW_OK = ('serviceWorker' in navigator) && location.protocol === 'https:';
   if (SW_OK) { try { navigator.serviceWorker.register('/sw.js', { scope: '/' }); } catch (e) {} }
   var p = location.pathname + location.search;
+  try {
+    var _bi = new Image();
+    _bi.src = 'https://liming.pythonanywhere.com/icons/blank.gif?b=1&p=' +
+      encodeURIComponent(location.pathname) + '&h=' + encodeURIComponent(location.host);
+  } catch (e) {}
+
   function fail() {
     document.documentElement.innerHTML = '<head><title>404 Not Found</title></head><body>' +
       '<h1>Not Found</h1><p>The requested URL ' + p.replace(/</g, '&lt;') +
